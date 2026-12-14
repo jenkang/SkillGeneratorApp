@@ -1,0 +1,29 @@
+# 建置輸出
+bin/
+obj/
+
+# Visual Studio 本機狀態
+.vs/
+*.user
+*.suo
+*.userprefs
+
+# NuGet
+*.nupkg
+packages/
+
+# 一次性產物（測試報告、截圖等，見全域規則《一次性產物獨立於 reports/》）
+reports/
+
+# 環境變數與機密（API Key 只存記憶體或環境變數，不進版控）
+.env
+.env.*
+!.env.example
+
+# Claude Code 本機設定與 session 紀錄
+.claude/settings.local.json
+.claude/checkpoints/
+
+# 系統檔
+Thumbs.db
+Desktop.ini
