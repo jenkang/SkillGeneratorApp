@@ -23,16 +23,19 @@ C# WinForms 桌面工具（.NET Framework 4.8，SDK 風格 csproj），呼叫 An
 ## 啟動 & 測試
 
 ```bash
-dotnet restore
-dotnet build -c Release
+dotnet build SkillGeneratorApp.sln -c Release      # 根目錄同時有 .sln 與 .csproj，須指定
 bin/Release/net48/SkillGeneratorApp.exe
+dotnet test tests/SkillGeneratorApp.Tests/SkillGeneratorApp.Tests.csproj
+dotnet test tests/SkillGeneratorApp.Tests/SkillGeneratorApp.Tests.csproj --filter "FullyQualifiedName~BuildHandoff"   # 單一函式
 ```
 
-或 Visual Studio 開 `SkillGeneratorApp.sln` 按 F5。
+或 Visual Studio 開 `SkillGeneratorApp.sln` 按 F5；測試在「測試總管」執行（VS2019 已驗證可跑）。
 
 - 需安裝 .NET Framework 4.8 Developer Pack；僅能在 Windows 執行。
 - API Key：啟動時預填環境變數 `ANTHROPIC_API_KEY`，否則於畫面上方輸入（僅存記憶體）。
-- **目前無測試專案、無 lint 設定**。驗證只能手動跑 UI 實際呼叫 API。git repo 於 2026-12-14 建立（主分支 `main`），`.gitignore` 排除 `bin/`、`obj/`、`.vs/`、`*.user`、`.claude/checkpoints/`、`.env`。
+- 單元測試（xUnit，net48）只涵蓋 `SpecKitBootstrapper` 純函式，檔名依全域規則為 `SpecKitBootstrapper.test.cs`，每個測試上方須有 `// 為何重要：` 註解；UI、`AnthropicApiClient`、`CreateProjectAsync` 仍只能手動驗證。無 lint 設定。
+- 主程式 csproj 在 repo 根目錄，以 `Compile/EmbeddedResource/None Remove="tests\**"` 排除測試；新增子資料夾放 `.cs` 時要留意會被編進主程式。
+- git repo 於 2026-12-14 建立（主分支 `main`），`.gitignore` 排除 `bin/`、`obj/`、`.vs/`、`*.user`、`.claude/checkpoints/`、`.env`。
 - 分頁 3 另需 PATH 上有 `specify`（Spec Kit CLI），`git`／`claude` 缺少時僅警告。
 
 ## 核心設計約束
@@ -51,6 +54,7 @@ bin/Release/net48/SkillGeneratorApp.exe
 ## 脆弱區域
 
 - `MainForm.Designer.cs` 須維持設計工具可解析：禁 lambda、物件初始設定式 `new X { }`、`var`、`?.`、字串插值；事件一律 `new EventHandler(this.具名方法)`。執行期才知道的值放建構子，不放 InitializeComponent。`numUiFontSize` 的 6／72／14 是字面值，須與 `SpecKitBootstrapper.Min/Max/DefaultUiFontSizePt` 同步。
+- VS2019 設計工具開啟並存檔 `MainForm` 會重新序列化 `MainForm.Designer.cs`：`RowStyle/ColumnStyle(SizeType.AutoSize)` 被改成預設或 `Absolute 20F`，並替每個控制項寫死 `Location/Size`，14 pt 文字因此被裁切（2026-12-15 發生過）。設計工具存檔後須實跑確認畫面；若跑版，以 `git diff MainForm.Designer.cs` 確認只有版面變動後用 `git checkout -- MainForm.Designer.cs` 還原。
 - `GetImageMediaType` 未知副檔名一律回 `image/png`；圖片無大小檢查，過大圖片會直接送 API 被拒。
 - README 只寫「於畫面上方輸入 Key」，未提程式會預填 `ANTHROPIC_API_KEY` 環境變數，以程式為準。
 
