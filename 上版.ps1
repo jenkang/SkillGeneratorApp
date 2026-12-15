@@ -123,8 +123,11 @@ if ($LASTEXITCODE -ne 0) { Stop-Ship "推送失敗（網路或權限問題）；
 Step "開 PR"
 $ghReady = $false
 if (Get-Command gh -ErrorAction SilentlyContinue) {
+    # PowerShell 5.1 在 ErrorActionPreference=Stop 下會把原生指令的 stderr 當成終止錯誤，未登入時 gh 會寫 stderr
+    $ErrorActionPreference = 'Continue'
     gh auth status *> $null
     $ghReady = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = 'Stop'
 }
 if ($ghReady) {
     gh pr create --fill --base main
