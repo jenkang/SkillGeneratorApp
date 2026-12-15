@@ -26,6 +26,12 @@
     <None Remove="tests\**" />
   </ItemGroup>
 
+  <!-- 新專案附帶的上版腳本；以 ASCII LogicalName 內嵌，避免中文資源名在不同建置工具間不一致。 -->
+  <ItemGroup>
+    <None Remove="Templates\上版.ps1" />
+    <EmbeddedResource Include="Templates\上版.ps1" LogicalName="SkillGeneratorApp.Templates.ship.ps1" />
+  </ItemGroup>
+
   <ItemGroup>
     <Compile Update="MainForm.cs">
       <SubType>Form</SubType>

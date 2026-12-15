@@ -48,6 +48,38 @@ namespace SkillGeneratorApp
         private static readonly TimeSpan InitTimeout = TimeSpan.FromMinutes(5);
         private const string UiDir = "docs/ui";
 
+        /// <summary>寫入新專案根目錄的上版腳本檔名。</summary>
+        public const string ShipScriptFileName = "上版.ps1";
+        private const string ShipScriptResourceName = "SkillGeneratorApp.Templates.ship.ps1";
+
+        /// <summary>
+        /// 取得內嵌的通用上版腳本內容（Templates\上版.ps1）。
+        /// 資源遺失代表建置設定壞了，拋 InvalidOperationException 而非回傳空字串，避免寫出空腳本。
+        /// </summary>
+        public static string GetShipScriptTemplate()
+        {
+            var assembly = typeof(SpecKitBootstrapper).Assembly;
+            using (var stream = assembly.GetManifestResourceStream(ShipScriptResourceName))
+            {
+                if (stream == null)
+                    throw new InvalidOperationException("找不到內嵌資源 " + ShipScriptResourceName + "，請檢查 csproj 的 EmbeddedResource 設定。");
+                using (var reader = new StreamReader(stream, Encoding.UTF8, true))
+                    return reader.ReadToEnd();
+            }
+        }
+
+        /// <summary>
+        /// 將上版腳本寫入 projectDir 根目錄。檔案已存在時不覆寫並回傳 false。
+        /// 以 UTF-8「含 BOM」寫入：Windows PowerShell 5.1 讀無 BOM 檔會以 Big5 解讀，中文訊息與規則會變亂碼。
+        /// </summary>
+        public static bool WriteShipScript(string projectDir)
+        {
+            string path = Path.Combine(projectDir, ShipScriptFileName);
+            if (File.Exists(path)) return false;
+            File.WriteAllText(path, GetShipScriptTemplate(), new UTF8Encoding(true));
+            return true;
+        }
+
         /// <summary>UI 基本字型大小（pt）的預設值與允許範圍。用 pt 是因為 CSS 與 WinForms 等桌面框架皆可直接使用。</summary>
         public const int DefaultUiFontSizePt = 14;
         public const int MinUiFontSizePt = 6;
@@ -257,6 +289,10 @@ namespace SkillGeneratorApp
             {
                 log.AppendLine("CLAUDE.md 已存在（由 specify 產生），保留不覆寫");
             }
+
+            log.AppendLine(WriteShipScript(projectDir)
+                ? $"已建立 {ShipScriptFileName}（上版：.\\{ShipScriptFileName} \"feat: 描述\"）"
+                : $"{ShipScriptFileName} 已存在，保留不覆寫");
 
             if (!Directory.Exists(Path.Combine(projectDir, ".git")))
             {
