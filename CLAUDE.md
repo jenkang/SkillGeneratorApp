@@ -54,6 +54,7 @@ dotnet test tests/SkillGeneratorApp.Tests/SkillGeneratorApp.Tests.csproj --filte
 ## 脆弱區域
 
 - `MainForm.Designer.cs` 須維持設計工具可解析：禁 lambda、物件初始設定式 `new X { }`、`var`、`?.`、字串插值；事件一律 `new EventHandler(this.具名方法)`。執行期才知道的值放建構子，不放 InitializeComponent。`numUiFontSize` 的 6／72／14 是字面值，須與 `SpecKitBootstrapper.Min/Max/DefaultUiFontSizePt` 同步。
+- VS2019 設計工具開啟並存檔 `MainForm` 會重新序列化 `MainForm.Designer.cs`：`RowStyle/ColumnStyle(SizeType.AutoSize)` 被改成預設或 `Absolute 20F`，並替每個控制項寫死 `Location/Size`，14 pt 文字因此被裁切（2026-12-15 發生過）。設計工具存檔後須實跑確認畫面；若跑版，以 `git diff MainForm.Designer.cs` 確認只有版面變動後用 `git checkout -- MainForm.Designer.cs` 還原。
 - `GetImageMediaType` 未知副檔名一律回 `image/png`；圖片無大小檢查，過大圖片會直接送 API 被拒。
 - README 只寫「於畫面上方輸入 Key」，未提程式會預填 `ANTHROPIC_API_KEY` 環境變數，以程式為準。
 
