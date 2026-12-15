@@ -75,7 +75,7 @@ SkillGeneratorApp/
 | 編號 | 項目 | 影響 |
 |---|---|---|
 | TD-1 | `MainForm.cs` 開頭註解曾含 API Key（2026-12-14 已刪除註解） | 該 Key 曾存在原始碼，須至 Anthropic Console 撤銷 |
-| TD-2 | 無測試專案 | `SpecKitBootstrapper` 的純函式（名稱驗證、標記解析、參數組合、指令偵測、交付指令）適合先補單元測試 |
+| TD-2 | ~~無測試專案~~（2026-12-14 已補：`specs/002-bootstrapper-unit-tests`，55 個測試，受測函式行覆蓋率 100%） | UI 與 API 呼叫仍無自動測試 |
 | TD-3 | ~~非 git repo、無 `.gitignore`~~（2026-12-14 已建立，尚未首次 commit） | — |
 | TD-4 | 圖片無大小檢查、未知副檔名當 PNG | 過大圖片只能等 API 拒絕 |
 | TD-5 | README 未提 `ANTHROPIC_API_KEY` 預填、仍寫 VS2022 | 文件與實際不符 |

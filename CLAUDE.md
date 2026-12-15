@@ -23,16 +23,19 @@ C# WinForms 桌面工具（.NET Framework 4.8，SDK 風格 csproj），呼叫 An
 ## 啟動 & 測試
 
 ```bash
-dotnet restore
-dotnet build -c Release
+dotnet build SkillGeneratorApp.sln -c Release      # 根目錄同時有 .sln 與 .csproj，須指定
 bin/Release/net48/SkillGeneratorApp.exe
+dotnet test tests/SkillGeneratorApp.Tests/SkillGeneratorApp.Tests.csproj
+dotnet test tests/SkillGeneratorApp.Tests/SkillGeneratorApp.Tests.csproj --filter "FullyQualifiedName~BuildHandoff"   # 單一函式
 ```
 
-或 Visual Studio 開 `SkillGeneratorApp.sln` 按 F5。
+或 Visual Studio 開 `SkillGeneratorApp.sln` 按 F5；測試在「測試總管」執行（VS2019 已驗證可跑）。
 
 - 需安裝 .NET Framework 4.8 Developer Pack；僅能在 Windows 執行。
 - API Key：啟動時預填環境變數 `ANTHROPIC_API_KEY`，否則於畫面上方輸入（僅存記憶體）。
-- **目前無測試專案、無 lint 設定**。驗證只能手動跑 UI 實際呼叫 API。git repo 於 2026-12-14 建立（主分支 `main`），`.gitignore` 排除 `bin/`、`obj/`、`.vs/`、`*.user`、`.claude/checkpoints/`、`.env`。
+- 單元測試（xUnit，net48）只涵蓋 `SpecKitBootstrapper` 純函式，檔名依全域規則為 `SpecKitBootstrapper.test.cs`，每個測試上方須有 `// 為何重要：` 註解；UI、`AnthropicApiClient`、`CreateProjectAsync` 仍只能手動驗證。無 lint 設定。
+- 主程式 csproj 在 repo 根目錄，以 `Compile/EmbeddedResource/None Remove="tests\**"` 排除測試；新增子資料夾放 `.cs` 時要留意會被編進主程式。
+- git repo 於 2026-12-14 建立（主分支 `main`），`.gitignore` 排除 `bin/`、`obj/`、`.vs/`、`*.user`、`.claude/checkpoints/`、`.env`。
 - 分頁 3 另需 PATH 上有 `specify`（Spec Kit CLI），`git`／`claude` 缺少時僅警告。
 
 ## 核心設計約束
