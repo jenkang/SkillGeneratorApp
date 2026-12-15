@@ -34,6 +34,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# git 輸出 UTF-8；主控台若是 Big5（cp950），中文分支名與檔名會被解成亂碼
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 Set-Location -LiteralPath $PSScriptRoot
 
 function Stop-Ship([string]$reason) {
@@ -76,8 +78,10 @@ if (-not $AllowDesigner -and ($changes -match 'MainForm\.Designer\.cs')) {
 }
 
 # 5. 機密掃描：API Key 只能存在記憶體（專案憲章原則 II）
-$diff = (git diff HEAD) + (git ls-files --others --exclude-standard | ForEach-Object { Get-Content -LiteralPath $_ -Raw -ErrorAction SilentlyContinue })
-if (($diff -join "`n") -match 'sk-ant-') {
+#    規則字串拆開寫避免掃到本腳本自己；core.quotepath=false 讓中文檔名可被讀取
+# 只看新增的行：移除金鑰的變更不該被擋
+$diff = @(git diff HEAD | Where-Object { $_ -match '^\+' -and $_ -notmatch '^\+\+\+' }) + (git -c core.quotepath=false ls-files --others --exclude-standard | ForEach-Object { Get-Content -LiteralPath $_ -Raw -ErrorAction SilentlyContinue })
+if (($diff -join "`n") -match ('sk-' + 'ant-')) {
     Stop-Ship "變更內容含有 sk-ant-（疑似 API Key），已停止。請移除後重跑。"
 }
 

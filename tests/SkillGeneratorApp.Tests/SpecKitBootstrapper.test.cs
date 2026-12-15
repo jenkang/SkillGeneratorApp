@@ -444,5 +444,57 @@ namespace SkillGeneratorApp.Tests
         }
 
         #endregion
+
+        #region 上版腳本（GetShipScriptTemplate / WriteShipScript）
+
+        // 為何重要：內嵌資源一旦因 csproj 設定被拿掉，新專案就拿不到上版腳本；要在建置後立刻發現，而非使用者建專案時才發現。
+        [Fact]
+        public void GetShipScriptTemplate_內嵌資源存在且含關鍵防護()
+        {
+            string script = SpecKitBootstrapper.GetShipScriptTemplate();
+
+            Assert.Contains("param(", script);
+            Assert.Contains("feat|fix|chore|docs|test|refactor", script);   // commit 格式檢查
+            Assert.Contains("Designer\\.cs", script);                        // 設計工具誤存檔防護
+            Assert.Contains("'sk-' + 'ant-", script);                         // 機密掃描（拆開寫避免掃到自己）
+            Assert.Contains("core.quotepath=false", script);                  // 中文檔名才掃得到
+            Assert.Contains("Squash and merge", script);
+        }
+
+        // 為何重要：範本會複製到任意新專案；殘留本專案的 .sln／測試路徑會讓別的專案一跑就建置失敗。
+        [Fact]
+        public void GetShipScriptTemplate_不含本專案專屬路徑()
+        {
+            string script = SpecKitBootstrapper.GetShipScriptTemplate();
+
+            Assert.DoesNotContain("SkillGeneratorApp.sln", script);
+            Assert.DoesNotContain("SkillGeneratorApp.Tests", script);
+            Assert.DoesNotContain("MainForm", script);
+        }
+
+        // 為何重要：Windows PowerShell 5.1 讀無 BOM 的 UTF-8 檔會當成 Big5，中文訊息與規則全變亂碼，腳本行為也會跟著錯。
+        [Fact]
+        public void WriteShipScript_以含BOM的UTF8寫入專案根目錄()
+        {
+            Assert.True(SpecKitBootstrapper.WriteShipScript(_tempDir));
+
+            byte[] bytes = File.ReadAllBytes(Path.Combine(_tempDir, SpecKitBootstrapper.ShipScriptFileName));
+            Assert.True(bytes.Length > 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF, "缺少 UTF-8 BOM");
+            Assert.Equal(SpecKitBootstrapper.GetShipScriptTemplate(),
+                File.ReadAllText(Path.Combine(_tempDir, SpecKitBootstrapper.ShipScriptFileName)));
+        }
+
+        // 為何重要：使用者可能已改過自己的上版腳本，重新寫入會無聲蓋掉他的修改。
+        [Fact]
+        public void WriteShipScript_檔案已存在時不覆寫()
+        {
+            string path = Path.Combine(_tempDir, SpecKitBootstrapper.ShipScriptFileName);
+            File.WriteAllText(path, "使用者自訂");
+
+            Assert.False(SpecKitBootstrapper.WriteShipScript(_tempDir));
+            Assert.Equal("使用者自訂", File.ReadAllText(path));
+        }
+
+        #endregion
     }
 }
